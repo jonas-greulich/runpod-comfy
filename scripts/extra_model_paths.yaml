@@ -1,0 +1,16 @@
+# Modelle auf der RunPod Global Volume "models" (cmwozscem000007l5htm37j6u).
+# start.sh bindet diese Datei nur ein, wenn die Volume Modelle enthält,
+# und ersetzt den Basispfad, falls sie anders gemountet ist.
+# Die Ordner im Image (/opt/ComfyUI/models) bleiben zusätzlich aktiv.
+global_volume:
+  base_path: /workspace-global/models
+  checkpoints: checkpoints
+  diffusion_models: diffusion_models
+  text_encoders: text_encoders
+  vae: vae
+  clip_vision: clip_vision
+  loras: loras
+  upscale_models: upscale_models
+  latent_upscale_models: latent_upscale_models
+  controlnet: controlnet
+  embeddings: embeddings

@@ -1,0 +1,75 @@
+#!/usr/bin/env bash
+# comfy-open: laufenden comfy-*-Pod finden, auf ComfyUI (Port 8188) warten,
+# Proxy-URL im Standardbrowser öffnen.
+#
+# Aufruf:
+#   comfy-open              neuester Pod, dessen Name mit "comfy" beginnt (braucht API-Key)
+#   comfy-open <POD-ID>     dieser Pod (kein API-Key nötig)
+#
+# API-Key, in dieser Reihenfolge (liegt nie im Repo):
+#   1. Env RUNPOD_API_KEY
+#   2. Datei ~/.config/runpod/api_key (anderer Pfad: Env RUNPOD_API_KEY_FILE)
+#   3. Schlüsselbund-Eintrag, den auch comfy-pull nutzt (service runpod, account api)
+# Wartezeit: Env COMFY_OPEN_TIMEOUT in Sekunden (Default 1200).
+set -euo pipefail
+
+API="https://api.runpod.io/v2/pods"
+UA="Mozilla/5.0 (Macintosh) comfy-open/1.0"
+TIMEOUT="${COMFY_OPEN_TIMEOUT:-1200}"
+
+die() { echo "comfy-open: $*" >&2; exit 1; }
+
+api_key() {
+  local file="${RUNPOD_API_KEY_FILE:-$HOME/.config/runpod/api_key}"
+  if [[ -n "${RUNPOD_API_KEY:-}" ]]; then
+    printf '%s' "$RUNPOD_API_KEY"
+  elif [[ -r "$file" ]]; then
+    tr -d '[:space:]' < "$file"
+  else
+    security find-generic-password -s runpod -a api -w 2>/dev/null || true
+  fi
+}
+
+find_pod() {
+  local key json
+  key="$(api_key)"
+  [[ -n "$key" ]] || die "kein API-Key gefunden. Env RUNPOD_API_KEY oder ~/.config/runpod/api_key setzen, oder Pod-ID angeben."
+  # Key über stdin, damit er nicht in der Prozessliste steht
+  json="$(printf 'header = "Authorization: Bearer %s"\n' "$key" \
+          | curl -fsS --max-time 30 -A "$UA" -K - "$API")" \
+    || die "RunPod-API nicht erreichbar oder Key abgelehnt."
+  printf '%s' "$json" | python3 -c '
+import json, sys
+data = json.load(sys.stdin)
+pods = data if isinstance(data, list) else data.get("pods", [])
+found = [p for p in pods
+         if str(p.get("name", "")).lower().startswith("comfy")
+         and p.get("status") in ("RUNNING", "STARTING", "PROVISIONING")]
+found.sort(key=lambda p: p.get("status") != "RUNNING")  # API liefert neueste zuerst
+if len(found) > 1:
+    others = ", ".join("%s (%s)" % (p["name"], p["id"]) for p in found[1:])
+    print("Weitere Pods: " + others, file=sys.stderr)
+if found:
+    print(found[0]["id"])
+'
+}
+
+pod="${1:-}"
+if [[ -z "$pod" ]]; then
+  pod="$(find_pod)"
+  [[ -n "$pod" ]] || die "kein laufender Pod mit Namen comfy-* gefunden."
+fi
+[[ "$pod" =~ ^[A-Za-z0-9]+$ ]] || die "ungültige Pod-ID: $pod"
+
+url="https://${pod}-8188.proxy.runpod.net"
+echo "Pod ${pod}: warte auf ComfyUI (bis ${TIMEOUT} s) ..."
+start=$SECONDS
+while true; do
+  code="$(curl -s -o /dev/null -w '%{http_code}' --max-time 10 -A "$UA" "${url}/system_stats" || true)"
+  # 401 = Basic Auth aktiv, der Browser fragt dann nach dem Passwort
+  [[ "$code" == 200 || "$code" == 401 ]] && break
+  (( SECONDS - start < TIMEOUT )) || die "nach ${TIMEOUT} s noch nicht bereit (HTTP ${code}). Logs in der RunPod-Console ansehen."
+  sleep 5
+done
+echo "Bereit: ${url}"
+open "$url"

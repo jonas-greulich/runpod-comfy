@@ -1,11 +1,16 @@
 #!/usr/bin/env bash
 # Pod-Start: SSH an, Modelle des Profils laden, Workflows einspielen, ComfyUI starten.
 # Env-Vars: PROFILE (Default: bild), HF_TOKEN, CIVITAI_TOKEN, PUBLIC_KEY (setzt RunPod)
+# Optional: VOLUME_MODELS_DIR (Default: /workspace-global/models),
+#           COMFY_AUTH="benutzer:passwort" (Basic Auth, Default: aus)
 set -euo pipefail
 
 PROFILE="${PROFILE:-bild}"
 COMFY_DIR="${COMFY_DIR:-/opt/ComfyUI}"
-PROFILE_FILE="/opt/profiles/${PROFILE}.txt"
+SCRIPTS_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+PROFILES_DIR="${PROFILES_DIR:-/opt/profiles}"
+WORKFLOWS_DIR="${WORKFLOWS_DIR:-/opt/workflows}"
+PROFILE_FILE="${PROFILES_DIR}/${PROFILE}.txt"
 MODELS_DIR="${COMFY_DIR}/models"
 
 log() { echo "[start] $*"; }
@@ -18,6 +23,26 @@ if [[ -n "${PUBLIC_KEY:-}" ]]; then
   ssh-keygen -A >/dev/null
   /usr/sbin/sshd
   log "sshd läuft"
+fi
+
+# --- Global Volume suchen ---------------------------------------------------
+# Nur lesen: start.sh schreibt nie auf die Volume.
+VOLUME=""
+if [[ -n "${VOLUME_MODELS_DIR:-}" ]]; then
+  candidates=("$VOLUME_MODELS_DIR")
+else
+  # /workspace/models: Mount-Pfad, wenn beim Anlegen kein Pfad angegeben wurde
+  candidates=(/workspace-global/models /workspace/models)
+fi
+for d in "${candidates[@]}"; do
+  if [[ -d "$d" && -n "$(ls -A "$d" 2>/dev/null)" ]]; then VOLUME="$d"; break; fi
+done
+if [[ -n "$VOLUME" ]]; then
+  log "Global Volume gefunden: ${VOLUME} ($(ls "$VOLUME" | tr '\n' ' '))"
+else
+  log "WARNUNG: keine Modelle auf der Global Volume gefunden (gesucht: ${candidates[*]})."
+  log "WARNUNG: Was nur auf der Volume liegt, fehlt in ComfyUI. Profil-Modelle werden aus dem Netz geladen."
+  log "WARNUNG: Abhilfe: Pod neu anlegen mit mounts.global = volumeId cmwozscem000007l5htm37j6u (Name 'models'), path /workspace-global."
 fi
 
 # --- Modelle laden --------------------------------------------------------
@@ -40,6 +65,10 @@ download() {
     *) log "unbekannte Quelle: $src"; return 1 ;;
   esac
 
+  if [[ -n "$VOLUME" && -s "${VOLUME}/${dir}/${name}" ]]; then
+    log "auf der Volume: ${dir}/${name}"
+    return 0
+  fi
   mkdir -p "${MODELS_DIR}/${dir}"
   if [[ -s "${MODELS_DIR}/${dir}/${name}" ]]; then
     log "vorhanden: ${dir}/${name}"
@@ -96,12 +125,44 @@ done < "$PROFILE_FILE"
 # --- Workflows einspielen ---------------------------------------------------
 WF_DST="${COMFY_DIR}/user/default/workflows"
 mkdir -p "$WF_DST"
-if [[ -d "/opt/workflows/${PROFILE}" ]]; then
-  cp -f /opt/workflows/"${PROFILE}"/*.json "$WF_DST"/ 2>/dev/null || true
-  log "Workflows aus /opt/workflows/${PROFILE} eingespielt"
+if [[ -d "${WORKFLOWS_DIR}/${PROFILE}" ]]; then
+  cp -f "${WORKFLOWS_DIR}/${PROFILE}"/*.json "$WF_DST"/ 2>/dev/null || true
+  log "Workflows aus ${WORKFLOWS_DIR}/${PROFILE} eingespielt"
+fi
+
+# --- Basic Auth (optional) ------------------------------------------------
+# Ohne COMFY_AUTH: ComfyUI direkt auf 0.0.0.0:8188, wie bisher.
+# Mit COMFY_AUTH: ComfyUI nur auf 127.0.0.1:8189, nginx davor auf 8188.
+# Geht dabei etwas schief, bleibt ComfyUI von außen zu (nie ungeschützt offen).
+listen=0.0.0.0
+port=8188
+if [[ -n "${COMFY_AUTH:-}" ]]; then
+  listen=127.0.0.1
+  port=8189
+  htpasswd="${HTPASSWD_FILE:-/etc/nginx/comfy.htpasswd}"
+  if [[ "$COMFY_AUTH" != ?*:?* ]]; then
+    log "FEHLER: COMFY_AUTH muss die Form benutzer:passwort haben. Port 8188 bleibt zu."
+  elif ! command -v nginx >/dev/null || ! command -v openssl >/dev/null; then
+    log "FEHLER: nginx oder openssl fehlt im Image. Port 8188 bleibt zu."
+  elif mkdir -p "$(dirname "$htpasswd")" \
+      && hash="$(openssl passwd -apr1 -stdin <<<"${COMFY_AUTH#*:}")" \
+      && printf '%s:%s\n' "${COMFY_AUTH%%:*}" "$hash" > "$htpasswd" \
+      && chmod 644 "$htpasswd" \
+      && sed "s|__HTPASSWD__|${htpasswd}|" "${SCRIPTS_DIR}/nginx-comfy.conf" > /tmp/nginx-comfy.conf \
+      && nginx -c /tmp/nginx-comfy.conf; then
+    log "Basic Auth aktiv auf Port 8188. Im Pod selbst: http://127.0.0.1:8189 ohne Passwort."
+  else
+    log "FEHLER: nginx-Start fehlgeschlagen. Port 8188 bleibt zu."
+  fi
+  unset COMFY_AUTH
 fi
 
 # --- ComfyUI ---------------------------------------------------------------
-log "starte ComfyUI auf Port 8188"
+args=(main.py --listen "$listen" --port "$port")
+if [[ -n "$VOLUME" ]]; then
+  sed "s|/workspace-global/models|${VOLUME}|" "${SCRIPTS_DIR}/extra_model_paths.yaml" > /tmp/extra_model_paths.yaml
+  args+=(--extra-model-paths-config /tmp/extra_model_paths.yaml)
+fi
+log "starte ComfyUI auf ${listen}:${port}"
 cd "$COMFY_DIR"
-exec python main.py --listen 0.0.0.0 --port 8188
+exec python "${args[@]}"

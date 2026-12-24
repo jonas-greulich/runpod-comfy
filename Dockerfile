@@ -39,6 +39,12 @@ RUN cd $COMFY_DIR/custom_nodes \
          if [ -f "$name/requirements.txt" ]; then pip install -r "$name/requirements.txt"; fi; \
        done
 
+# nginx nur für die optionale Basic Auth (COMFY_AUTH). Eigener Schritt nach den
+# schweren Layern, damit deren Build-Cache erhalten bleibt.
+# hadolint ignore=DL3008
+RUN apt-get update && apt-get install -y --no-install-recommends nginx-light openssl \
+    && rm -rf /var/lib/apt/lists/*
+
 COPY scripts/ /opt/scripts/
 COPY profiles/ /opt/profiles/
 COPY workflows/ /opt/workflows/

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Einmalig auf dem Mac ausführen (und erneut nach Änderungen an diesem Skript):
 #   bash ~/PROJEKTE/runpod/runpod-comfy/mac/install.sh
-# Legt comfy-pull und lora-upload nach ~/bin, richtet den Hintergrunddienst
+# Legt comfy-pull, comfy-open und lora-upload nach ~/bin, richtet den Hintergrunddienst
 # (launchd) für comfy-pull ein und legt den Ausgabeordner an.
 set -euo pipefail
 
@@ -11,12 +11,13 @@ PLIST="$HOME/Library/LaunchAgents/$LABEL.plist"
 OUT="$HOME/PROJEKTE/runpod/output"
 LOG="$HOME/Library/Logs/comfy-pull.log"
 
-chmod +x "$REPO/mac/comfy-pull" "$REPO/mac/lora-upload"
+chmod +x "$REPO/mac/comfy-pull" "$REPO/mac/comfy-open" "$REPO/mac/lora-upload"
 
 # 1. Befehle nach ~/bin
 mkdir -p "$HOME/bin"
 ln -sf "$REPO/mac/comfy-pull" "$HOME/bin/comfy-pull"
 ln -sf "$REPO/mac/lora-upload" "$HOME/bin/lora-upload"
+ln -sf "$REPO/mac/comfy-open" "$HOME/bin/comfy-open"
 if ! grep -q 'HOME/bin' "$HOME/.zshrc" 2>/dev/null; then
   echo 'export PATH="$HOME/bin:$PATH"' >> "$HOME/.zshrc"
   echo "~/bin in ~/.zshrc eingetragen (gilt ab dem nächsten Terminalfenster)"

@@ -1,0 +1,9 @@
+{
+  "name": "comfy-ltx",
+  "templateId": "lahqon0bno",
+  "cloud": "SECURE",
+  "dataCenterIds": ["EU-RO-1"],
+  "gpu": { "id": "NVIDIA GeForce RTX 5090", "count": 1 },
+  "mounts": { "global": [{ "volumeId": "cmwozscem000007l5htm37j6u", "path": "/workspace-global" }] },
+  "startSsh": true
+}

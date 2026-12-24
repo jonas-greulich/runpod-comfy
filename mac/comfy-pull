@@ -13,11 +13,17 @@ Bereits geladene Dateien merkt sich comfy-pull in ~/.config/comfy-pull/<pod>.txt
 Du kannst Dateien im Zielordner also verschieben, umbenennen oder löschen, sie
 kommen nicht noch einmal. Läuft nur über HTTPS (RunPod-Proxy), SSH ist nicht nötig.
 
+Gespeicherte Workflows vom Pod, die vom Repo-Stand abweichen, landen zusätzlich in
+<Zielordner>/<Datum>/<Pod-Name>/_workflows/ (abschalten: Env COMFY_PULL_WORKFLOWS=0).
+
 Zielordner ändern: Env COMFY_PULL_DEST.
+Nur wenn im Pod COMFY_AUTH gesetzt ist, einmalig dasselbe benutzer:passwort ablegen:
+  security add-generic-password -s runpod-comfy -a auth -w
 RunPod-API-Key einmalig im Schlüsselbund ablegen:
   security add-generic-password -s runpod -a api -w
 """
 import argparse
+import base64
 import datetime
 import json
 import os
@@ -28,13 +34,16 @@ import urllib.error
 import urllib.parse
 import urllib.request
 
-API_PODS = "https://rest.runpod.io/v1/pods"
+API_PODS = "https://api.runpod.io/v2/pods"
 UA = "Mozilla/5.0 (Macintosh) comfy-pull/1.1"
 DEST_ROOT = os.path.expanduser(os.environ.get("COMFY_PULL_DEST", "~/PROJEKTE/runpod/output"))
 STATE_DIR = os.path.expanduser("~/.config/comfy-pull")
 MISSING = set()   # in der History, aber auf dem Pod gelöscht
 REPORTED = set()  # Pods, für die die Zusammenfassung schon einmal kam
 LOCKS = {}        # pod_id -> offenes Lock-File
+WF_SEEN = {}      # (pod_id, pfad) -> (größe, geändert) schon geprüfter Workflows
+AUTH = {"value": None}  # "benutzer:passwort" für Pods mit COMFY_AUTH
+REPO_WORKFLOWS = os.path.join(os.path.dirname(os.path.realpath(__file__)), "..", "workflows")
 
 
 class NoKey(Exception):
@@ -76,8 +85,27 @@ def try_lock(pod_id):
     return True
 
 
+def comfy_auth():
+    """benutzer:passwort für ComfyUI hinter Basic Auth, sonst None."""
+    value = os.environ.get("COMFY_AUTH")
+    if value:
+        return value.strip()
+    try:
+        out = subprocess.run(
+            ["security", "find-generic-password", "-s", "runpod-comfy", "-a", "auth", "-w"],
+            capture_output=True, text=True, check=True)
+        return out.stdout.strip() or None
+    except (subprocess.CalledProcessError, OSError):
+        return None
+
+
 def http_get(url, headers=None, timeout=60):
-    req = urllib.request.Request(url, headers={"User-Agent": UA, **(headers or {})})
+    headers = dict(headers or {})
+    host = urllib.parse.urlsplit(url).hostname or ""
+    if AUTH["value"] and host.endswith(".proxy.runpod.net"):
+        token = base64.b64encode(AUTH["value"].encode("utf-8")).decode("ascii")
+        headers["Authorization"] = f"Basic {token}"
+    req = urllib.request.Request(url, headers={"User-Agent": UA, **headers})
     return urllib.request.urlopen(req, timeout=timeout)
 
 
@@ -103,7 +131,7 @@ def running_pods():
     pods = data if isinstance(data, list) else data.get("pods", data.get("data", []))
     result = []
     for p in pods:
-        status = str(p.get("desiredStatus", "")).upper()
+        status = str(p.get("status") or p.get("desiredStatus", "")).upper()
         ports = " ".join(map(str, p.get("ports") or []))
         if status == "RUNNING" and "8188" in ports:
             result.append((p["id"], p.get("name") or p["id"]))
@@ -127,14 +155,69 @@ def outputs(base):
     return sorted(files)
 
 
+def same_as_repo(rel, data):
+    """True, wenn der Workflow inhaltlich einer Datei im Repo gleicht."""
+    try:
+        new = json.loads(data)
+        for profile in os.listdir(REPO_WORKFLOWS):
+            path = os.path.join(REPO_WORKFLOWS, profile, rel)
+            if os.path.isfile(path):
+                with open(path, "rb") as f:
+                    if json.loads(f.read()) == new:
+                        return True
+    except (OSError, ValueError):
+        pass
+    return False
+
+
+def pull_workflows(base, pod_id, name, dest):
+    """Gespeicherte Workflows abholen (ComfyUI /userdata). Neuer Stand überschreibt."""
+    if os.environ.get("COMFY_PULL_WORKFLOWS") == "0":
+        return
+    q = urllib.parse.urlencode({"dir": "workflows", "recurse": "true", "full_info": "true"})
+    try:
+        with http_get(f"{base}/userdata?{q}") as r:
+            listing = json.load(r)
+    except urllib.error.HTTPError as e:
+        if e.code == 404:  # noch kein Workflow-Ordner
+            return
+        raise
+    for item in listing:
+        rel = os.path.normpath(str(item.get("path", "")))
+        if not rel.endswith(".json") or os.path.isabs(rel) or rel.split(os.sep)[0] == "..":
+            continue
+        stamp = (item.get("size"), item.get("modified"))
+        if WF_SEEN.get((pod_id, rel)) == stamp:
+            continue
+        quoted = urllib.parse.quote(f"workflows/{item['path']}", safe="")
+        with http_get(f"{base}/userdata/{quoted}") as r:
+            data = r.read()
+        target = os.path.join(dest, "_workflows", rel)
+        old = None
+        if os.path.isfile(target):
+            with open(target, "rb") as f:
+                old = f.read()
+        if data != old and not same_as_repo(rel, data):
+            os.makedirs(os.path.dirname(target), exist_ok=True)
+            with open(target + ".part", "wb") as f:
+                f.write(data)
+            os.replace(target + ".part", target)
+            log(f"[{name}] Workflow gesichert: {rel}")
+        WF_SEEN[(pod_id, rel)] = stamp
+
+
 def pull(pod_id, name, quiet_offline=False):
     base = f"https://{pod_id}-8188.proxy.runpod.net"
     day = datetime.date.today().isoformat()
     dest = os.path.join(DEST_ROOT, day, name.replace("/", "_"))
+    AUTH["value"] = comfy_auth()
     try:
         files = outputs(base)
     except (urllib.error.URLError, OSError, ValueError) as e:
-        if not quiet_offline:
+        if getattr(e, "code", None) == 401 and not quiet_offline:
+            log(f"[{name}] ComfyUI verlangt ein Passwort. Ablegen mit: "
+                "security add-generic-password -s runpod-comfy -a auth -w")
+        elif not quiet_offline:
             log(f"[{name}] ComfyUI noch nicht erreichbar ({getattr(e, 'code', None) or getattr(e, 'reason', e)}).")
         return 0
     new = gone = 0
@@ -179,6 +262,10 @@ def pull(pod_id, name, quiet_offline=False):
             log(f"[{name}] FEHLER bei {filename}: {e}")
             if os.path.exists(tmp):
                 os.remove(tmp)
+    try:
+        pull_workflows(base, pod_id, name, dest)
+    except Exception as e:  # darf das Abholen der Ergebnisse nie stören
+        log(f"[{name}] Workflows nicht abgeholt ({e})")
     if new or pod_id not in REPORTED:
         extra = f", {gone} auf dem Pod nicht mehr vorhanden" if gone else ""
         log(f"[{name}] {new} neu{extra} -> {dest}")

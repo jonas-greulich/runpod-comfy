@@ -1,7 +1,8 @@
 # Profil "ltx": LTX-2.5 (Lightricks, 08/2026), offizielle ComfyUI-Vorlagen T2V, I2V, FLF2V
 # Format: <quelle>  <zielordner unter models/>  <dateiname>
 # Alle Nodes sind in ComfyUI (v0.39.1) eingebaut, kein Custom Node nötig.
-# Empfohlene GPU: RTX PRO 6000 (96 GB). Container-Disk: 80 GB.
+# GPU (Vorschlag, ungetestet): RTX 5090 (32 GB), Rückfall RTX PRO 6000 (96 GB).
+# Container-Disk: 80 GB. Startangaben: pods/ltx.vorschlag.json und KATALOG.md
 
 hf:Lightricks/LTX-2.5/diffusion_models/ltx-2.5-22b-distilled-transformer-comfy-int8-convrot.safetensors   diffusion_models   ltx-2.5-22b-distilled-transformer-comfy-int8-convrot.safetensors
 hf:Lightricks/LTX-2.5/text_encoders/gemma4-12b-with-proj-ltx-2.5-comfy-int8-convrot.safetensors   text_encoders   gemma4-12b-with-proj-ltx-2.5-comfy-int8-convrot.safetensors
