@@ -1,0 +1,74 @@
+#!/usr/bin/env bash
+# minimax-privat-hochladen: Workflows, die nicht ins öffentliche Image dürfen, nach dem
+# Pod-Start per ComfyUI-API in den Workflow-Ordner des Pods laden.
+#
+# Aufruf:
+#   minimax-privat-hochladen <POD-ID | https://<POD-ID>-8188.proxy.runpod.net> [Ordner]
+#
+# Ordner: Standard workflows/minimax/_privat im Repo, alle *.json darin.
+# Gleichnamige Dateien auf dem Pod werden NICHT überschrieben (dort geänderte Stände bleiben).
+# Überschreiben: UEBERSCHREIBEN=1. Basic Auth: Env COMFY_AUTH=benutzer:passwort.
+set -euo pipefail
+
+UA="Mozilla/5.0 (Macintosh) minimax-privat-hochladen/1.0"
+TIMEOUT="${COMFY_OPEN_TIMEOUT:-1200}"
+
+die() { echo "minimax-privat-hochladen: $*" >&2; exit 1; }
+
+[[ $# -ge 1 && $# -le 2 ]] || die "Aufruf: $0 <POD-ID|Pod-URL> [Ordner]"
+ziel="${1%/}"
+# Nur RunPod-Proxy-Adressen, damit die Dateien nirgendwo anders landen.
+if [[ "$ziel" =~ ^[A-Za-z0-9]+$ ]]; then
+  url="https://${ziel}-8188.proxy.runpod.net"
+elif [[ "$ziel" =~ ^https://[A-Za-z0-9]+-8188\.proxy\.runpod\.net$ ]]; then
+  url="$ziel"
+else
+  die "weder Pod-ID noch RunPod-Proxy-URL: $1"
+fi
+
+# Symlink aus ~/bin auflösen
+selbst="${BASH_SOURCE[0]}"
+[[ -L "$selbst" ]] && selbst="$(readlink "$selbst")"
+repo="$(cd "$(dirname "$selbst")/.." && pwd)"
+ordner="${2:-$repo/workflows/minimax/_privat}"
+[[ -d "$ordner" ]] || die "Ordner fehlt: $ordner"
+shopt -s nullglob
+dateien=("$ordner"/*.json)
+[[ ${#dateien[@]} -gt 0 ]] || die "keine .json in $ordner"
+
+# Zugangsdaten über stdin an curl, damit sie nicht in der Prozessliste stehen
+anfrage() {
+  if [[ -n "${COMFY_AUTH:-}" ]]; then
+    printf 'user = "%s"\n' "$COMFY_AUTH" | curl -K - -A "$UA" "$@"
+  else
+    curl -A "$UA" "$@" </dev/null
+  fi
+}
+
+echo "Warte auf ComfyUI unter ${url} ..."
+start=$SECONDS
+while true; do
+  code="$(anfrage -s -o /dev/null -w '%{http_code}' --max-time 10 "${url}/system_stats" || true)"
+  [[ "$code" == 200 ]] && break
+  [[ "$code" == 401 ]] && die "Basic Auth aktiv: COMFY_AUTH=benutzer:passwort setzen."
+  (( SECONDS - start < TIMEOUT )) || die "nach ${TIMEOUT} s nicht erreichbar (HTTP ${code})."
+  sleep 5
+done
+
+overwrite=false
+[[ "${UEBERSCHREIBEN:-}" == 1 ]] && overwrite=true
+fehler=0
+for datei in "${dateien[@]}"; do
+  name="$(basename "$datei")"
+  kodiert="$(python3 -I -c 'import sys, urllib.parse; print(urllib.parse.quote("workflows/" + sys.argv[1], safe=""))' "$name")"
+  code="$(anfrage -s -o /dev/null -w '%{http_code}' --max-time 120 \
+            -H 'Content-Type: application/json' --data-binary "@${datei}" \
+            "${url}/userdata/${kodiert}?overwrite=${overwrite}" || true)"
+  case "$code" in
+    200) echo "geladen:    $name" ;;
+    409) echo "vorhanden:  $name (nicht überschrieben)" ;;
+    *)   echo "FEHLER ${code}: $name" >&2; fehler=1 ;;
+  esac
+done
+[[ $fehler -eq 0 ]] || die "nicht alles geladen"
+echo "Fertig. In ComfyUI die Workflow-Liste neu laden."

@@ -49,3 +49,22 @@ Stand: vorbereitet, Workflows fehlen noch, ungetestet. Zweck: eigenes Material p
 2. Workflows prüfen lassen (Nodes, Modelle, Pfade) und auf Linux anpassen.
 3. Volume: `bash /opt/scripts/minimax_volume.sh vfx --pruefen`, dann mit `H3_LIZENZ=erteilt` laden (100,01 GB, enthält clay und bilder).
 4. Workflows in den laufenden Pod laden (sie sind nicht im Image, das Repo ist öffentlich).
+
+## Performance Capture 2.2
+
+Stand: vorbereitet, ungetestet. Zweck: Jonas spielt selbst, die Figur ersetzt ihn im maskierten Bereich, Kamera und Raum bleiben. Voraussetzung: Schritte 1 bis 6 oben (Lizenz, Build, Template, Pod).
+
+1. Pod mit mindestens 32 GB RAM, für 15 s mit Upscale 64 GB.
+2. Im Pod prüfen, dann laden (51,55 GB, vorhandene Dateien werden übersprungen):
+   ```
+   bash /opt/scripts/minimax_volume.sh perfcap --pruefen
+   H3_LIZENZ=erteilt nohup bash /opt/scripts/minimax_volume.sh perfcap > /tmp/minimax_volume.log 2>&1 &
+   ```
+   Krea 2 fürs Character Sheet nur bei Bedarf, vorher Lizenz im `KATALOG.md` lesen: `bash /opt/scripts/minimax_volume.sh krea2` (18,64 GB).
+3. Auf dem Mac: `bash ~/PROJEKTE/runpod/runpod-comfy/mac/minimax-privat-hochladen <POD-ID>`.
+4. In ComfyUI Taste `r`, dann **zuerst** „20 Performance Capture - Simple“.
+5. BODY CLIP (Querformat, mit Ton, bis 15 s) und CREATURE SHEET laden, Suchwörter für SAM und Prompt eintragen. Die eingetragenen Dateinamen sind Beispiele des Autors und fehlen auf dem Pod.
+6. PREVIEW der Maske ansehen. Ergebnis unter `output/PerfCap/`.
+7. Wenn Simple läuft: „21 Performance Capture - Advanced“ (Upscale und Masken für After Effects).
+
+Ungetestet: Image-Build, alle drei Workflows auf Linux, Upload-Skript, Download-Stufen, DWPose-Download, „comfy kitchen attention“ mit cu128 (sonst fällt ComfyUI auf PyTorch-Attention zurück).

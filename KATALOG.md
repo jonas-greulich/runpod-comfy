@@ -1,13 +1,13 @@
 # Katalog runpod-comfy
 
-Stand: 23.12.2026. Diese Datei ist die Übersicht über alles, was auf RunPod läuft. Wer etwas ändert (Modell, Workflow, Template, Skript), trägt es hier im selben Commit ein.
+Stand: 27.12.2026. Diese Datei ist die Übersicht über alles, was auf RunPod läuft. Wer etwas ändert (Modell, Workflow, Template, Skript), trägt es hier im selben Commit ein.
 
 ## Ablage auf dem Mac
 
 | Pfad | Inhalt |
 |---|---|
 | `~/PROJEKTE/runpod/runpod-comfy/` | dieses Repo (GitHub `jonas-greulich/runpod-comfy`), einzige Quelle für Image, Profile, Workflows, Mac-Skripte |
-| `~/PROJEKTE/runpod/runpod-comfy/mac/` | `comfy-pull`, `comfy-open`, `lora-upload`, `install.sh` |
+| `~/PROJEKTE/runpod/runpod-comfy/mac/` | `comfy-pull`, `comfy-open`, `lora-upload`, `minimax-privat-hochladen`, `install.sh` |
 | `~/PROJEKTE/runpod/runpod-comfy/pods/` | Startangaben je Profil (Body für `create-pod`) |
 | `~/PROJEKTE/runpod/output/<Datum>/<Pod-Name>/` | Ergebnisse aller Pods, holt der Hintergrunddienst automatisch |
 | `~/bin/comfy-pull`, `~/bin/lora-upload` | Symlinks ins Repo (legt `install.sh` an) |
@@ -107,7 +107,7 @@ Zweck: MiniMax H3 (Video mit Ton) mit den Workflows aus mickmumpitz-studio (Comm
 
 Template-Vorschlag: `comfy-minimax`, `PROFILE=minimax`. Eigenes Image-Tag aus `Dockerfile.minimax` mit ComfyUI v0.45.2; bild und ltx bleiben auf v0.39.1. Zusatz-Nodes (`custom_nodes.minimax.txt`): KJNodes 3f20054, Mickmumpitz-Nodes 46d5f1d (1.7.3, ohne ultralytics), MMH3-UltimateUpscale 6db8fa5; rgthree und VideoHelperSuite kommen aus `custom_nodes.txt`. Für die VFX-Schiene dazu: ComfyUI-Easy-Use f552f40, comfyui_controlnet_aux 31f5a05, Nvidia_RTX_Nodes_ComfyUI 892515e (0.1.3).
 
-`start.sh` lädt für dieses Profil nichts. Modelle einmalig auf die Volume: `bash /opt/scripts/minimax_volume.sh <clay|bilder|upscaling|vfx> [--pruefen]` (Laden nur mit `H3_LIZENZ=erteilt`).
+`start.sh` lädt für dieses Profil nichts. Modelle einmalig auf die Volume: `bash /opt/scripts/minimax_volume.sh <clay|bilder|upscaling|vfx|perfcap|krea2> [--pruefen]` (Laden nur mit `H3_LIZENZ=erteilt`).
 
 | Stufe | Parameter | Summe | Dazu (unter `models/`) | GB |
 |---|---|---|---|---|
@@ -148,6 +148,39 @@ Zweck: vorhandenes Material per Prompt verändern (VFX). Modi laut Autor: 3D-Lay
 Angaben des Autors zu ADVANCED: 1344×768 mit Faktor 2 bei 32 GB VRAM, 896×512 mit Faktor 3 bei 16 GB.
 
 Die Dateien stehen in `.gitignore` (Repo öffentlich) und sind deshalb **nicht im Image**: nach dem Pod-Start von Hand laden. Die Modelle aus dem freien Beitrag sind noch nicht gegen die Liste geprüft. controlnet_aux lädt seine Pose- und Depth-Modelle beim ersten Lauf selbst auf die Container-Disk (Annahme).
+
+#### Performance Capture 2.2 (Mickmumpitz)
+
+**Stand: vorbereitet, ungetestet.** Kein Build, kein Download, kein Lauf.
+
+Zweck: Jonas spielt selbst, eine Figur ersetzt ihn im maskierten Bereich (Kopf oder ganze Person), Kamera und Raum bleiben. Stimme und Mimik kommen aus dem Take.
+
+| Eingabe | Inhalt |
+|---|---|
+| BODY CLIP | eigener Take, Querformat (Hochformat wird stark beschnitten), mit Ton (ohne Ton bricht der Lauf ab), bis 15 s. iPhone: HDR aus oder nach SDR wandeln |
+| CREATURE SHEET | Front und Seite in Jonas' Kleidung, dazu kleine Ausdrucksköpfe |
+| WHAT GETS REPLACED | Suchwörter für SAM, z. B. `head, helmet, phone` oder `person` |
+| PROMPT | Tausch, Figur, Schauspiel in einem Text. Vorlagen in `PROMPT_TEMPLATES.txt` (nur lokal) |
+
+Ausgaben unter `ComfyUI/output/PerfCap/`: `01_render_1344`, `04_comparison`; Advanced zusätzlich `02_render_2688` (ProRes) und `03_mattes/` (creature, comp, cleanplate als PNG-Folgen) für After Effects. Die Ausgabe ist der mittlere Ausschnitt 1890×1080 einer 1920×1080-Plate. Ob comfy-pull PNG-Folgen und ProRes vollständig abholt, ist ungeprüft.
+
+RAM: 32 GB empfohlen; 15 s mit Upscale brauchen 64 GB. ComfyUI ab 0.37 (Image: 0.45.2), nicht mit `--highvram` starten (`start.sh` tut das nicht). Laut Autor mit 24 GB VRAM getestet: 11,5 s Clip etwa 18 min plus 7 min Upscale.
+
+Reihenfolge: **erst `20 … Simple`, dann `21 … Advanced`.**
+
+| Workflow (nur `workflows/minimax/_privat/`) | Aufgabe | Modell-Stufe |
+|---|---|---|
+| 20 Performance Capture - Simple (…SMPL) | Render 1344 mit Vergleichsvideo | `perfcap` |
+| 21 Performance Capture - Advanced (…ADV) | dazu Upscale 2× und Mattes | `perfcap` |
+| 22 Character Sheet Krea 2 - Figur auf zwei Beinen (…squirrel-emotions) | Sheet 1792×1024 | `krea2` |
+
+Die Variante „pig-full-body“ (Vierbeiner) liegt nicht vor.
+
+Modell-Stufe `perfcap` (51,55 GB): ref2va int8, qwen3vl 32B nvfp4, Video- und Audio-VAE, ControlNet Union 2.0 (nur für POSE CONTROL, 4,53 GB laut Hugging Face, der Autor nennt 2,2 GB), SAM 3.1, Turbo-LoRA ref2v 8 Schritte, Character-Swap-LoRA (`loras/H3_community`), Latent-Upscaler als `minimax_h3_latent_upscaler_3d_bf16`. Optional `PERFCAP_INT8=1` (int8-Encoder, 27,14 GB extra). Gegenüber Stufe `vfx` kommen 2,80 GB dazu, gegenüber `clay` 4,55 GB. DWPose (`yolox_l`, `dw-ll_ucoco_384`) lädt controlnet_aux beim ersten Lauf selbst auf die Container-Disk, also auf jedem neuen Pod.
+
+Laden auf den Pod: `bash ~/PROJEKTE/runpod/runpod-comfy/mac/minimax-privat-hochladen <POD-ID oder Proxy-URL>`. Die Workflows stehen nicht im Image (bezahlte Inhalte, öffentliches Repo).
+
+Lizenzen: H3 wie oben (`H3_LIZENZ=erteilt`). **Krea 2** (Stufe `krea2`, 18,64 GB): [Krea 2 Community License](https://krea.ai/krea-2-licensing), v1 vom 22.06.2026, gelesen 27.12.2026 als Zusammenfassung des Abrufdienstes. Kommerzielle Nutzung nur, solange der gesamte Jahresumsatz (inklusive verbundener Unternehmen, rollierend 12 Monate) unter 1 Mio. USD liegt (§2.3), sonst Enterprise-Lizenz. Weltweite Einräumung, auf der Seite keine EU-Ausnahme gefunden. Ergebnisse gehören dem Nutzer (§5.3). Inhaltsfilter oder gleichwertige Prüfung ist Pflicht (§4.2). Einzelne Drittquellen nennen zusätzlich eine Grenze von 50 Seats; im Lizenztext wurde sie nicht gefunden. Vor Kundenjobs selbst nachlesen.
 
 ### geplant
 

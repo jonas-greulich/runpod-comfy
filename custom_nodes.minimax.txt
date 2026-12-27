@@ -11,3 +11,10 @@ https://github.com/yolain/ComfyUI-Easy-Use.git                  f552f400d00bd4d5
 https://github.com/Fannovel16/comfyui_controlnet_aux.git        31f5a0558a8453ba1305d5fc10b4f75ed8f82b7c
 # Version 0.1.3 (vom Autor getestet), für "RTX 4K?" und H3R-UPSCALE-RTX4K. nvidia-vfx holt sein Wheel beim Build selbst von pypi.nvidia.com.
 https://github.com/Comfy-Org/Nvidia_RTX_Nodes_ComfyUI.git       892515e3eb9a4920a131a502a047e47adca9eb0d
+#
+# Performance Capture 2.2 (geprüft 27.12.2026, ungebaut): alle Nodes kommen aus ComfyUI v0.45.2, VideoHelperSuite,
+# KJNodes, controlnet_aux (DWPose), Mickmumpitz-Nodes (46d5f1d) und MMH3-UltimateUpscale oben. Kein neues Pack nötig.
+# ComfyUI-H3-FaceRefine (vom Autor genannt) bewusst NICHT aktiv: der einzige benutzte Node H3InjectVideoLatent steckt
+# schon in den Mickmumpitz-Nodes; das Pack brächte insightface, scipy, scenedetect und ultralytics mit.
+# Falls er auf dem Pod trotzdem fehlt, die Zeile aktivieren (MIT, Stand 18.12.2026):
+# https://github.com/Carasibana/ComfyUI-H3-FaceRefine.git        9b4a7c13493272b2341d57d28739686a11f891e8
