@@ -38,4 +38,14 @@ Stand: Dateien liegen im Repo. Nichts gebaut, nichts geladen, kein Pod gestartet
 6. PyTorch cu128 im Image, das Studio nutzt cu130 (Annahme: läuft, eventuell langsamer).
 7. Freier Platz auf der Global Volume. Vor dem Befüllen in der RunPod-Console nachsehen.
 8. Start Frame zusammen mit Exact layout.
-9. `11 Upscale 4K - RTX` läuft nicht, das NVIDIA-Node-Pack fehlt absichtlich.
+9. `11 Upscale 4K - RTX`: NVIDIA-Node-Pack steht seit 27.12.2026 in der Liste, Build und Lauf ungeprüft (Treiber im Pod ab 570.190).
+10. VFX-Schiene: neue Node-Packs (Easy-Use, controlnet_aux, NVIDIA RTX) und deren Python-Pakete im Image-Build, Stufe `vfx`.
+
+## VFX-Schiene (H3-VFX)
+
+Stand: vorbereitet, Workflows fehlen noch, ungetestet. Zweck: eigenes Material per Prompt verändern. Modi laut Autor: 3D-Layout aus Blender mit Depth-Video plus First/Last Keyframe und Referenzen; neue Figur über Pose-Video; Kanten aus der Plate; Startbild.
+
+1. Dateien nach `workflows/minimax/_eingang-patreon/` legen (Liste in der `LIESMICH.md` dort).
+2. Workflows prüfen lassen (Nodes, Modelle, Pfade) und auf Linux anpassen.
+3. Volume: `bash /opt/scripts/minimax_volume.sh vfx --pruefen`, dann mit `H3_LIZENZ=erteilt` laden (100,01 GB, enthält clay und bilder).
+4. Workflows in den laufenden Pod laden (sie sind nicht im Image, das Repo ist öffentlich).

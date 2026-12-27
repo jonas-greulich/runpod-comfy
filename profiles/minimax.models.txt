@@ -1,10 +1,12 @@
-# Modell-Liste Profil "minimax" (MiniMax H3), drei Stufen. Jede Stufe enthält die vorigen.
+# Modell-Liste Profil "minimax" (MiniMax H3), vier Stufen. Stufe 1 bis 3 enthalten jeweils die vorigen.
+# Stufe 4 "vfx" = Stufe 1 + 2 + eigene Dateien, OHNE Kandinsky (Stufe 3).
 # Ziel: /workspace-global/models/<ordner>/<dateiname> (Global Volume "models").
 # Geladen wird NUR mit scripts/minimax_volume.sh, nie automatisch beim Pod-Start.
 #
 # Stufe 1  clay       "Clay-Fahrt"        47,75 GB
 # Stufe 2  bilder     "mit Bild-Modellen" 97,35 GB (Stufe 1 + 49,60 GB)
 # Stufe 3  upscaling  "mit Upscaling"    114,80 GB (Stufe 2 + 17,45 GB, Kandinsky 6 VSR)
+# Stufe 4  vfx        "VFX-Schiene"       100,01 GB (Stufe 2 + 2,66 GB)
 #
 # LIZENZ: MiniMax H3 und alle H3-LoRAs/Patches gelten in der EU nur mit eigener Erlaubnis von MiniMax.
 # Größen und SHA256 aus mickmumpitz-studio@6868e4f, agent/setup/models_manifest.json (dort geprüft 10.12.2026).
@@ -34,3 +36,11 @@
 3  hf:kandinskylab/Kandinsky-6.0-VSR-distilled2steps-5s-Diffusers/vae/config.json  diffusion_models/Kandinsky-6.0-VSR-distilled2steps-5s-Diffusers/vae  config.json  569  48e9f4a5f8e911d6abf37126d46de0527e9b32c97df150b0eed046bbeb5d6f9c
 3  hf:kandinskylab/Kandinsky-6.0-VSR-distilled2steps-5s-Diffusers/latent_upscaler/diffusion_pytorch_model.safetensors  diffusion_models/Kandinsky-6.0-VSR-distilled2steps-5s-Diffusers/latent_upscaler  diffusion_pytorch_model.safetensors  7308101968  ee43faf02cda418cf368a9c391e27f90045b440d16088ad0c3d1a04b763dcd91
 3  hf:kandinskylab/Kandinsky-6.0-VSR-distilled2steps-5s-Diffusers/latent_upscaler/config.json  diffusion_models/Kandinsky-6.0-VSR-distilled2steps-5s-Diffusers/latent_upscaler  config.json  2258  a459869598068c6f075c19b9fbb8ebaf62b24b8db848d49640949eaa3726f636
+
+# --- Stufe 4 (vfx) ---
+# Größen und SHA256 aus den LFS-Zeigerdateien auf Hugging Face, abgerufen 27.12.2026 (teils aus dem Zwischenspeicher des Abrufdienstes).
+# Lizenzen: Person-Remover MiniMax H3 Community, Latent-Upscaler apache-2.0 (H3-Zusatz), SAM 3.1 SAM License, Real-ESRGAN auf der Seite nicht angegeben.
+4  hf:ai-forever/Real-ESRGAN/RealESRGAN_x2.pth  upscale_models  RealESRGAN_x2.pth  67061725  c830d067d54fc767b9543a8432f36d91bc2de313584e8bbfe4ac26a47339e899
+4  hf:akatz-ai/MiniMax-H3-Person-Remover-LoRA/H3-Person-Remover-V1.safetensors  loras  H3-Person-Remover-V1.safetensors  155110584  b01dc9fe888c2f4e455a8eb3b4878dfd4038ee0e2320a7b186c7935e65c93ba5
+4  hf:LBH-123-AI/Minimax_h3_latent_Upscaler/minimax_h3_latent_upscaler_3d_conv_v1/minimax_h3_latent_upscaler_3d_conv_v1_bf16.safetensors  latent_upscale_models  minimax_h3_latent_upscaler_3d_conv_v1_bf16.safetensors  690592992  4f57821f5837f32f7142b67d815606dbd7550f194e5c769f7d6c3f83b146a5e6
+4  hf:Comfy-Org/sam3.1/checkpoints/sam3.1_multiplex_fp16.safetensors  checkpoints  sam3.1_multiplex_fp16.safetensors  1745546848  9ba99c92703c2e8b4f47de2d34a539bb8e18923049e238b780d70dbe6368eb03

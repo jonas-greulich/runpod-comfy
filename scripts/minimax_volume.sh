@@ -2,8 +2,9 @@
 # Befüllt die Global Volume mit den Modellen des Profils "minimax". Läuft auf einem Pod
 # mit gemounteter Volume (nur ein Pod gleichzeitig). Wird nie automatisch ausgeführt.
 #
-#   minimax_volume.sh <clay|bilder|upscaling> [--pruefen]
+#   minimax_volume.sh <clay|bilder|upscaling|vfx> [--pruefen]
 #
+# vfx           VFX-Schiene: Stufe clay und bilder plus VFX-Modelle, ohne Kandinsky.
 # --pruefen     nur anzeigen, was fehlt. Lädt und schreibt nichts.
 # H3_LIZENZ     muss "erteilt" sein, sonst werden keine H3-Dateien geladen.
 # HF_TOKEN      optional, Hugging Face Read-Token
@@ -17,13 +18,14 @@ TMP="${MINIMAX_TMP:-/tmp/minimax-dl}"
 
 log() { echo "[minimax] $*"; }
 die() { log "FEHLER: $*" >&2; exit 1; }
-usage() { echo "Aufruf: $0 <clay|bilder|upscaling> [--pruefen]" >&2; exit 2; }
+usage() { echo "Aufruf: $0 <clay|bilder|upscaling|vfx> [--pruefen]" >&2; exit 2; }
 
 [[ $# -ge 1 && $# -le 2 ]] || usage
 case "$1" in
   clay)      stufe=1; titel="Clay-Fahrt" ;;
   bilder)    stufe=2; titel="mit Bild-Modellen" ;;
   upscaling) stufe=3; titel="mit Upscaling" ;;
+  vfx)       stufe=4; titel="VFX-Schiene" ;;
   *) usage ;;
 esac
 pruefen=0
@@ -40,6 +42,7 @@ fehlt=(); fehlt_bytes=0; da=0; h3=0
 while read -r st src dir name bytes sha; do
   [[ -z "${st:-}" || "$st" == \#* ]] && continue
   (( st <= stufe )) || continue
+  (( stufe == 4 && st == 3 )) && continue
   dest="${VOL}/${dir}/${name}"
   if [[ -f "$dest" && "$(groesse "$dest")" == "$bytes" ]]; then
     log "vorhanden: ${dir}/${name}"

@@ -5,4 +5,4 @@
 # Absichtlich OHNE Download-Zeilen: start.sh lädt beim Pod-Start nichts.
 # Grund: H3 ist in der EU lizenzpflichtig, und 48 bis 115 GB sollen nicht bei jedem Start neu geladen werden.
 # Die Modelle stehen in profiles/minimax.models.txt und kommen einmalig auf die Global Volume:
-#   bash /opt/scripts/minimax_volume.sh clay|bilder|upscaling [--pruefen]
+#   bash /opt/scripts/minimax_volume.sh clay|bilder|upscaling|vfx [--pruefen]

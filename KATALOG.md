@@ -105,15 +105,16 @@ Zweck: MiniMax H3 (Video mit Ton) mit den Workflows aus mickmumpitz-studio (Comm
 
 **Lizenz:** MiniMax H3, H3-Image und die LoRAs/Patches darauf sind in der EU nur mit eigener Erlaubnis von MiniMax nutzbar, auch die Ergebnisse. Formular: https://platform.minimax.io/h3-license. Stand: beantragt am ____, erteilt am ____, Ablage ____. Kundenarbeit und gemietete Pods in der Zusage prüfen.
 
-Template-Vorschlag: `comfy-minimax`, `PROFILE=minimax`. Eigenes Image-Tag aus `Dockerfile.minimax` mit ComfyUI v0.45.2; bild und ltx bleiben auf v0.39.1. Zusatz-Nodes (`custom_nodes.minimax.txt`): KJNodes 3f20054, Mickmumpitz-Nodes 46d5f1d (1.7.3, ohne ultralytics), MMH3-UltimateUpscale 6db8fa5; rgthree kommt aus `custom_nodes.txt`.
+Template-Vorschlag: `comfy-minimax`, `PROFILE=minimax`. Eigenes Image-Tag aus `Dockerfile.minimax` mit ComfyUI v0.45.2; bild und ltx bleiben auf v0.39.1. Zusatz-Nodes (`custom_nodes.minimax.txt`): KJNodes 3f20054, Mickmumpitz-Nodes 46d5f1d (1.7.3, ohne ultralytics), MMH3-UltimateUpscale 6db8fa5; rgthree und VideoHelperSuite kommen aus `custom_nodes.txt`. Für die VFX-Schiene dazu: ComfyUI-Easy-Use f552f40, comfyui_controlnet_aux 31f5a05, Nvidia_RTX_Nodes_ComfyUI 892515e (0.1.3).
 
-`start.sh` lädt für dieses Profil nichts. Modelle einmalig auf die Volume: `bash /opt/scripts/minimax_volume.sh <clay|bilder|upscaling> [--pruefen]` (Laden nur mit `H3_LIZENZ=erteilt`).
+`start.sh` lädt für dieses Profil nichts. Modelle einmalig auf die Volume: `bash /opt/scripts/minimax_volume.sh <clay|bilder|upscaling|vfx> [--pruefen]` (Laden nur mit `H3_LIZENZ=erteilt`).
 
 | Stufe | Parameter | Summe | Dazu (unter `models/`) | GB |
 |---|---|---|---|---|
 | Clay-Fahrt | `clay` | 47,75 GB | diffusion_models: ref2va int8 · text_encoders: qwen3vl nvfp4 · vae: video, audio · loras: realism, turbo v4 · model_patches: fun_controlnet_union 2.0 | 47,75 |
 | mit Bild-Modellen | `bilder` | 97,35 GB | diffusion_models: H3-Image int8 · text_encoders: qwen3vl int8 · vae: image · loras: 360-Orbit, 360-ERP | 49,60 |
 | mit Upscaling | `upscaling` | 114,80 GB | diffusion_models/Kandinsky-6.0-VSR-…: transformer, vae, latent_upscaler mit config.json | 17,45 |
+| VFX-Schiene (Stufe clay + bilder, ohne Kandinsky) | `vfx` | 100,01 GB | upscale_models: RealESRGAN_x2 · loras: H3-Person-Remover-V1 · latent_upscale_models: H3 3d_conv_v1 bf16 · checkpoints: sam3.1_multiplex_fp16 | 2,66 |
 
 | Workflow in `workflows/minimax/` | ab Stufe | ComfyUI | Ausgabe |
 |---|---|---|---|
@@ -127,9 +128,26 @@ Template-Vorschlag: `comfy-minimax`, `PROFILE=minimax`. Eigenes Image-Tag aus `D
 | 08 Upscale 2x - Kandinsky (H3R-UPSCALE-K6) | upscaling | 0.45 | MP4 |
 | 09 Ort als 360-Panorama (beta) (H3R-360) | bilder | 0.45.2 | Panorama |
 | 10 Character Sheet (alter Weg) (H3R-CHARACTER-SHEET) | clay | 0.37 | Sheet |
-| 11 Upscale 4K - RTX (Node-Pack fehlt) (H3R-UPSCALE-RTX4K) | läuft so nicht: NVIDIA-Pack nicht installiert | 0.37 | MP4 4K |
+| 11 Upscale 4K - RTX (H3R-UPSCALE-RTX4K) | clay (Annahme), NVIDIA-RTX-Karte | 0.37 | MP4 4K |
 
 Geändert gegenüber dem Original: Amateur Hour, SILVER, DMAD (Video) und der umgangene Realism Slider (Character Sheet) entfernt, Pfade mit `\` auf `/`, Platzhalter statt Beispiel-Dateinamen. Die Beispielbesetzung (`examples/`, nicht gewerblich), Qwen3-TTS und der Agent sind nicht übernommen. MIT-Lizenztext liegt im Workflow-Ordner.
+
+#### VFX-Schiene (H3-VFX, Mickmumpitz)
+
+**Stand: vorbereitet, Workflows fehlen noch (freie und Advanced-Dateien), ungetestet.** Eingang: `workflows/minimax/_eingang-patreon/`.
+
+Zweck: vorhandenes Material per Prompt verändern (VFX). Modi laut Autor: 3D-Layout aus Blender mit Depth-Video, First/Last Keyframe und Referenzen; neue Figur über Pose-Video; Kanten aus der Plate; Startbild.
+
+| Workflow | Aufgabe | Herkunft |
+|---|---|---|
+| H3-VFX, H3-VFX PREPROCESS, H3-IMAGE | Schnitt ändern, Hilfsvideos (Kanten, Pose, Depth, Tracking), Referenzbilder | freier Beitrag |
+| H3-VFX-ADVANCED 1-3 | mit Upscale bis kurze Seite 1536 (2688×1536), Upscale-Pfad laut Autor nicht testgelaufen | Patreon |
+| H3-VFX-PERSON-REMOVER 1-3 | Person entfernen, max. 81 Frames | Patreon |
+| H3-VFX-COMP 1-1 | Plate Align, Grade Match, Regrain, Plate Comp | Patreon |
+
+Angaben des Autors zu ADVANCED: 1344×768 mit Faktor 2 bei 32 GB VRAM, 896×512 mit Faktor 3 bei 16 GB.
+
+Die Dateien stehen in `.gitignore` (Repo öffentlich) und sind deshalb **nicht im Image**: nach dem Pod-Start von Hand laden. Die Modelle aus dem freien Beitrag sind noch nicht gegen die Liste geprüft. controlnet_aux lädt seine Pose- und Depth-Modelle beim ersten Lauf selbst auf die Container-Disk (Annahme).
 
 ### geplant
 

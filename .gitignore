@@ -3,3 +3,8 @@
 *.pth
 *.ckpt
 __pycache__/
+
+# Repo ist öffentlich: Dateien von Mickmumpitz aus Patreon (Bezahl- und freie Beiträge ohne Lizenz) nie committen
+workflows/minimax/_eingang-patreon/
+*H3-VFX*
+*MICKMUMPITZ_H3-*
