@@ -12,6 +12,7 @@ global_volume:
   loras: loras
   upscale_models: upscale_models
   latent_upscale_models: latent_upscale_models
+  geometry_estimation: geometry_estimation
   controlnet: controlnet
   model_patches: model_patches
   embeddings: embeddings

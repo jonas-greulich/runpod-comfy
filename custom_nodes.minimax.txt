@@ -18,3 +18,9 @@ https://github.com/Comfy-Org/Nvidia_RTX_Nodes_ComfyUI.git       892515e3eb9a4920
 # schon in den Mickmumpitz-Nodes; das Pack brächte insightface, scipy, scenedetect und ultralytics mit.
 # Falls er auf dem Pod trotzdem fehlt, die Zeile aktivieren (MIT, Stand 18.12.2026):
 # https://github.com/Carasibana/ComfyUI-H3-FaceRefine.git        9b4a7c13493272b2341d57d28739686a11f891e8
+#
+# H3-VFX (sechs Workflows geprüft 27.12.2026): alle Nodes außer CoTrackerNode sind mit den Packs oben und custom_nodes.txt
+# (rgthree, VideoHelperSuite) abgedeckt. Die Comp-Nodes (Plate Align, Plate Comp, Grade Match, Regrain) stecken in den Mickmumpitz-Nodes.
+# CoTracker (nur TRACK DOTS? in PREPROCESS, dort ausgeschaltet) bewusst NICHT aktiv: die Modellgewichte sind CC-BY-NC-4.0
+# (nicht kommerziell), und das Pack holt Code ohne festen Stand per torch.hub. Zum Aktivieren:
+# https://github.com/s9roll7/comfyui_cotracker_node.git           e7265f2d7283420ad24b36a5388c114720150ca2

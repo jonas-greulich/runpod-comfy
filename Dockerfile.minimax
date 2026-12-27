@@ -25,4 +25,7 @@ RUN cd $COMFY_DIR/custom_nodes \
     && touch $COMFY_DIR/custom_nodes/skip_download_model \
              $COMFY_DIR/custom_nodes/ComfyUI-Mickmumpitz-Nodes/skip_download_model
 
+# Latent-Upscaler von der Global Volume sichtbar machen (siehe Kommentar in der Datei)
+COPY scripts/minimax-latent-paths.yaml $COMFY_DIR/extra_model_paths.yaml
+
 ENV PROFILE=minimax

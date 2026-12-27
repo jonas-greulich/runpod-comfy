@@ -1,12 +1,12 @@
-# Modell-Liste Profil "minimax" (MiniMax H3), vier Stufen. Stufe 1 bis 3 enthalten jeweils die vorigen.
-# Stufe 4 "vfx" = Stufe 1 + 2 + eigene Dateien, OHNE Kandinsky (Stufe 3).
+# Modell-Liste Profil "minimax" (MiniMax H3). Stufe 1 bis 3 enthalten jeweils die vorigen.
+# "vfx", "perfcap" und "krea2" sind eigene Auswahlen: nur die so markierten Zeilen.
 # Ziel: /workspace-global/models/<ordner>/<dateiname> (Global Volume "models").
 # Geladen wird NUR mit scripts/minimax_volume.sh, nie automatisch beim Pod-Start.
 #
 # Stufe 1  clay       "Clay-Fahrt"        47,75 GB
 # Stufe 2  bilder     "mit Bild-Modellen" 97,35 GB (Stufe 1 + 49,60 GB)
 # Stufe 3  upscaling  "mit Upscaling"    114,80 GB (Stufe 2 + 17,45 GB, Kandinsky 6 VSR)
-# Stufe 4  vfx        "VFX-Schiene"       100,01 GB (Stufe 2 + 2,66 GB)
+# Stufe "vfx"     (H3-VFX)                    51,30 GB, eigene Auswahl
 #
 # LIZENZ: MiniMax H3 und alle H3-LoRAs/Patches gelten in der EU nur mit eigener Erlaubnis von MiniMax.
 # Größen und SHA256 aus mickmumpitz-studio@6868e4f, agent/setup/models_manifest.json (dort geprüft 10.12.2026).
@@ -18,12 +18,12 @@
 # Format: <stufe>  <quelle hf:repo/pfad>  <ordner unter models/>  <dateiname>  <bytes>  <sha256>
 
 # --- Stufe 1 ---
-1,perfcap  hf:Comfy-Org/MiniMax-H3/diffusion_models/minimax_h3_ref2va_pruned_int8_convrot.safetensors  diffusion_models  minimax_h3_ref2va_pruned_int8_convrot.safetensors  20970379616  9255f52b6677845ad238f20dfaafa94727053694127ab7f255c048f0f9365779
-1,perfcap  hf:Comfy-Org/MiniMax-H3/text_encoders/qwen3vl_32b_minimax_h3_nvfp4_awq.safetensors  text_encoders  qwen3vl_32b_minimax_h3_nvfp4_awq.safetensors  15687142551  35a88d51044231fe332301d7a62aa81e3f2cba62febeb446e2c1e3e0ef76f2c6
-1,perfcap  hf:Comfy-Org/MiniMax-H3/vae/minimax_h3_video_vae_fp16.safetensors  vae  minimax_h3_video_vae_fp16.safetensors  5207808496  7c1f131492e7eddacaac9069a61b81bdd39de5cc96561e677c5eab1cdce5e522
-1,perfcap  hf:Comfy-Org/MiniMax-H3/vae/minimax_h3_audio_vae_fp32.safetensors  vae  minimax_h3_audio_vae_fp32.safetensors  605254808  8e505d95dd1561d47abd43d4238fd40d9bb1ae9e147ed0a4cba778d76ae4db48
+1,perfcap,vfx  hf:Comfy-Org/MiniMax-H3/diffusion_models/minimax_h3_ref2va_pruned_int8_convrot.safetensors  diffusion_models  minimax_h3_ref2va_pruned_int8_convrot.safetensors  20970379616  9255f52b6677845ad238f20dfaafa94727053694127ab7f255c048f0f9365779
+1,perfcap,vfx  hf:Comfy-Org/MiniMax-H3/text_encoders/qwen3vl_32b_minimax_h3_nvfp4_awq.safetensors  text_encoders  qwen3vl_32b_minimax_h3_nvfp4_awq.safetensors  15687142551  35a88d51044231fe332301d7a62aa81e3f2cba62febeb446e2c1e3e0ef76f2c6
+1,perfcap,vfx  hf:Comfy-Org/MiniMax-H3/vae/minimax_h3_video_vae_fp16.safetensors  vae  minimax_h3_video_vae_fp16.safetensors  5207808496  7c1f131492e7eddacaac9069a61b81bdd39de5cc96561e677c5eab1cdce5e522
+1,perfcap,vfx  hf:Comfy-Org/MiniMax-H3/vae/minimax_h3_audio_vae_fp32.safetensors  vae  minimax_h3_audio_vae_fp32.safetensors  605254808  8e505d95dd1561d47abd43d4238fd40d9bb1ae9e147ed0a4cba778d76ae4db48
 1  hf:fal/MiniMax-H3-Realism-People-LoRA/h3-realism-people-t2v-i2v-r2v.safetensors  loras  h3-realism-people-t2v-i2v-r2v.safetensors  131229656  acc529601d2da117fb81179e76c56e488a3beab1171659d305f04fa3655b787e
-1  hf:drbaph/MiniMax-H3-Turbo-Lora-ComfyUI/minimax_h3_turbo_v4_step600_ema_pruned_comfyui.safetensors  loras  minimax_h3_turbo_v4_step600_ema_pruned_comfyui.safetensors  620285592  7098acf3ee75028fd9fcd948f50fcc8d995057fabb76f86bd3ca2c0ffc58e409
+1,vfx  hf:drbaph/MiniMax-H3-Turbo-Lora-ComfyUI/minimax_h3_turbo_v4_step600_ema_pruned_comfyui.safetensors  loras  minimax_h3_turbo_v4_step600_ema_pruned_comfyui.safetensors  620285592  7098acf3ee75028fd9fcd948f50fcc8d995057fabb76f86bd3ca2c0ffc58e409
 1,perfcap  hf:Comfy-Org/MiniMax-H3/model_patches/minimax_h3_fun_controlnet_union_2.0_pruned_int8_convrot.safetensors  model_patches  minimax_h3_fun_controlnet_union_2.0_pruned_int8_convrot.safetensors  4531220608  890af58bb350f0c2f6c409b1c67ea8f4196654297d037769b72de1e6f504c612
 
 # --- Stufe 2 ---
@@ -41,13 +41,18 @@
 3  hf:kandinskylab/Kandinsky-6.0-VSR-distilled2steps-5s-Diffusers/latent_upscaler/diffusion_pytorch_model.safetensors  diffusion_models/Kandinsky-6.0-VSR-distilled2steps-5s-Diffusers/latent_upscaler  diffusion_pytorch_model.safetensors  7308101968  ee43faf02cda418cf368a9c391e27f90045b440d16088ad0c3d1a04b763dcd91
 3  hf:kandinskylab/Kandinsky-6.0-VSR-distilled2steps-5s-Diffusers/latent_upscaler/config.json  diffusion_models/Kandinsky-6.0-VSR-distilled2steps-5s-Diffusers/latent_upscaler  config.json  2258  a459869598068c6f075c19b9fbb8ebaf62b24b8db848d49640949eaa3726f636
 
-# --- Stufe 4 (vfx) ---
+# --- nur vfx (dazu die mit ",vfx" markierten Zeilen aus Stufe 1) ---
 # Größen und SHA256 aus den LFS-Zeigerdateien auf Hugging Face, abgerufen 27.12.2026 (teils aus dem Zwischenspeicher des Abrufdienstes).
-# Lizenzen: Person-Remover MiniMax H3 Community, Latent-Upscaler apache-2.0 (H3-Zusatz), SAM 3.1 SAM License, Real-ESRGAN auf der Seite nicht angegeben.
-4  hf:ai-forever/Real-ESRGAN/RealESRGAN_x2.pth  upscale_models  RealESRGAN_x2.pth  67061725  c830d067d54fc767b9543a8432f36d91bc2de313584e8bbfe4ac26a47339e899
-4  hf:akatz-ai/MiniMax-H3-Person-Remover-LoRA/H3-Person-Remover-V1.safetensors  loras  H3-Person-Remover-V1.safetensors  155110584  b01dc9fe888c2f4e455a8eb3b4878dfd4038ee0e2320a7b186c7935e65c93ba5
-4  hf:LBH-123-AI/Minimax_h3_latent_Upscaler/minimax_h3_latent_upscaler_3d_conv_v1/minimax_h3_latent_upscaler_3d_conv_v1_bf16.safetensors  latent_upscale_models  minimax_h3_latent_upscaler_3d_conv_v1_bf16.safetensors  690592992  4f57821f5837f32f7142b67d815606dbd7550f194e5c769f7d6c3f83b146a5e6
-4,perfcap  hf:Comfy-Org/sam3.1/checkpoints/sam3.1_multiplex_fp16.safetensors  checkpoints  sam3.1_multiplex_fp16.safetensors  1745546848  9ba99c92703c2e8b4f47de2d34a539bb8e18923049e238b780d70dbe6368eb03
+# Liste gegen die sechs H3-VFX-Workflows und die Anleitung des Autors abgeglichen (27.12.2026).
+# Lizenzen: Person-Remover MiniMax H3 Community, Latent-Upscaler apache-2.0 (H3-Zusatz), SAM 3.1 SAM License,
+# SDPose MIT, Depth Anything 3 apache-2.0 laut Comfy-Org-Repack (Originalmodell nicht geprüft), Real-ESRGAN auf der Seite nicht angegeben.
+vfx  hf:Comfy-Org/MiniMax-H3/model_patches/minimax_h3_fun_controlnet_union_pruned_int8_convrot.safetensors  model_patches  minimax_h3_fun_controlnet_union_pruned_int8_convrot.safetensors  2296635360  9c645c0a308c8af361efd43b409710f6f8fec0db297c29503e141a84991fed0c
+vfx  hf:Comfy-Org/SDPose/checkpoints/sdpose_wholebody_fp16.safetensors  checkpoints  sdpose_wholebody_fp16.safetensors  1916645792  63d01f9a7494560693b24767f4469d59c9d3266b31ff0a253e74d1e611442721
+vfx  hf:Comfy-Org/Depth-Anything-3/geometry_estimation/depth_anything_3_mono_large.safetensors  geometry_estimation  depth_anything_3_mono_large.safetensors  1336748056  9b44eda5bedba5b4e125686fdb79d1db309c1b9785277576eb930f885b008f96
+vfx  hf:ai-forever/Real-ESRGAN/RealESRGAN_x2.pth  upscale_models  RealESRGAN_x2.pth  67061725  c830d067d54fc767b9543a8432f36d91bc2de313584e8bbfe4ac26a47339e899
+vfx  hf:akatz-ai/MiniMax-H3-Person-Remover-LoRA/H3-Person-Remover-V1.safetensors  loras  H3-Person-Remover-V1.safetensors  155110584  b01dc9fe888c2f4e455a8eb3b4878dfd4038ee0e2320a7b186c7935e65c93ba5
+vfx  hf:LBH-123-AI/Minimax_h3_latent_Upscaler/minimax_h3_latent_upscaler_3d_conv_v1/minimax_h3_latent_upscaler_3d_conv_v1_bf16.safetensors  latent_upscale_models  minimax_h3_latent_upscaler_3d_conv_v1_bf16.safetensors  690592992  4f57821f5837f32f7142b67d815606dbd7550f194e5c769f7d6c3f83b146a5e6
+vfx,perfcap  hf:Comfy-Org/sam3.1/checkpoints/sam3.1_multiplex_fp16.safetensors  checkpoints  sam3.1_multiplex_fp16.safetensors  1745546848  9ba99c92703c2e8b4f47de2d34a539bb8e18923049e238b780d70dbe6368eb03
 
 # --- perfcap: zusätzliche Dateien ---
 # Größen und SHA256 aus den LFS-Zeigerdateien auf Hugging Face, abgerufen 27.12.2026 (teils aus dem Zwischenspeicher des Abrufdienstes).

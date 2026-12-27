@@ -1,0 +1,7 @@
+# Nur Image "minimax" (Dockerfile.minimax legt diese Datei als /opt/ComfyUI/extra_model_paths.yaml ab).
+# MMH3-UltimateUpscale sucht den Latent-Upscaler nur im ERSTEN Pfad von latent_upscale_models.
+# Deshalb steht hier der Ordner der Global Volume vorne. Gilt nur für den Mount-Pfad /workspace-global.
+global_volume_latent:
+  base_path: /workspace-global/models
+  is_default: true
+  latent_upscale_models: latent_upscale_models

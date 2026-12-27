@@ -39,16 +39,27 @@ Stand: Dateien liegen im Repo. Nichts gebaut, nichts geladen, kein Pod gestartet
 7. Freier Platz auf der Global Volume. Vor dem Befüllen in der RunPod-Console nachsehen.
 8. Start Frame zusammen mit Exact layout.
 9. `11 Upscale 4K - RTX`: NVIDIA-Node-Pack steht seit 27.12.2026 in der Liste, Build und Lauf ungeprüft (Treiber im Pod ab 570.190).
-10. VFX-Schiene: neue Node-Packs (Easy-Use, controlnet_aux, NVIDIA RTX) und deren Python-Pakete im Image-Build, Stufe `vfx`.
+10. VFX-Schiene: neue Node-Packs (Easy-Use, controlnet_aux, NVIDIA RTX) und deren Python-Pakete im Image-Build, Stufe `vfx`, alle sechs Workflows, der Pfad für den Latent-Upscaler.
 
 ## VFX-Schiene (H3-VFX)
 
-Stand: vorbereitet, Workflows fehlen noch, ungetestet. Zweck: eigenes Material per Prompt verändern. Modi laut Autor: 3D-Layout aus Blender mit Depth-Video plus First/Last Keyframe und Referenzen; neue Figur über Pose-Video; Kanten aus der Plate; Startbild.
+Stand: vorbereitet, ungetestet. Zweck: eigenes Material per Prompt verändern. Voraussetzung: Schritte 1 bis 6 oben.
 
-1. Dateien nach `workflows/minimax/_eingang-patreon/` legen (Liste in der `LIESMICH.md` dort).
-2. Workflows prüfen lassen (Nodes, Modelle, Pfade) und auf Linux anpassen.
-3. Volume: `bash /opt/scripts/minimax_volume.sh vfx --pruefen`, dann mit `H3_LIZENZ=erteilt` laden (100,01 GB, enthält clay und bilder).
-4. Workflows in den laufenden Pod laden (sie sind nicht im Image, das Repo ist öffentlich).
+1. Im Pod prüfen, dann laden (51,30 GB, vorhandene Dateien werden übersprungen):
+   ```
+   bash /opt/scripts/minimax_volume.sh vfx --pruefen
+   H3_LIZENZ=erteilt nohup bash /opt/scripts/minimax_volume.sh vfx > /tmp/minimax_volume.log 2>&1 &
+   ```
+2. Auf dem Mac: `bash ~/PROJEKTE/runpod/runpod-comfy/mac/minimax-privat-hochladen <POD-ID>`.
+3. In ComfyUI Taste `r`, „30 VFX - Grundfassung“ öffnen. Die roten Gruppen mit „?“ sind aus und werden unter SWITCHES eingeschaltet.
+4. Clip in PLATE laden (vorher steht dort `LOAD YOUR PLATE HERE`), PROMPT-Vorlage ausfüllen.
+5. Modi laut Autor:
+   - **3D-Layout aus Blender:** CONTROLNET VIDEO? an (Depth-Video), FIRST KEYFRAME und LAST KEYFRAME, Referenzen. 80 / 60.
+   - **Neue Figur über Pose-Video:** Pose mit „31 … PREPROCESS“ erzeugen, als CONTROLNET VIDEO laden, Figur als REF IMAGE 1. 100 / 100.
+   - **Kanten aus der Plate:** CONTROL = Edges. 30 / 25.
+   - **Startbild:** FIRST KEYFRAME an, CONTROL Off.
+6. Ergebnis unter `output/H3-VFX/<NAME>/`.
+7. Danach „33 Advanced“ (Upscale, vom Autor so nicht testgelaufen), „34 Person entfernen“ (höchstens 81 Frames), „35 Comp“.
 
 ## Performance Capture 2.2
 

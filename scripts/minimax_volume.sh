@@ -4,7 +4,7 @@
 #
 #   minimax_volume.sh <clay|bilder|upscaling|vfx|perfcap|krea2> [--pruefen]
 #
-# vfx           VFX-Schiene: Stufe clay und bilder plus VFX-Modelle, ohne Kandinsky.
+# vfx           nur die Dateien für die H3-VFX-Workflows
 # perfcap       nur die Dateien für Performance Capture 2.2. PERFCAP_INT8=1 lädt zusätzlich
 #               den int8-Textencoder (Standard ist nvfp4 für RTX 50).
 # krea2         nur Krea 2 Turbo für das Character Sheet (eigene Lizenz, siehe KATALOG.md)
@@ -28,7 +28,7 @@ case "$1" in
   clay)      stufe=1; titel="Clay-Fahrt" ;;
   bilder)    stufe=2; titel="mit Bild-Modellen" ;;
   upscaling) stufe=3; titel="mit Upscaling" ;;
-  vfx)       stufe=4; titel="VFX-Schiene" ;;
+  vfx)       stufe=0; titel="VFX-Schiene" ;;
   perfcap)   stufe=0; titel="Performance Capture" ;;
   krea2)     stufe=0; titel="Krea 2 Character Sheet" ;;
   *) usage ;;
@@ -49,7 +49,7 @@ gewaehlt() {
       [[ "$t" == "$wahl" ]] && return 0
       [[ "$wahl" == perfcap && "${PERFCAP_INT8:-}" == 1 && "$t" == perfcap-int8 ]] && return 0
     elif [[ "$t" =~ ^[0-9]+$ ]]; then
-      (( t <= stufe && ! (stufe == 4 && t == 3) )) && return 0
+      (( t <= stufe )) && return 0
     fi
   done
   return 1

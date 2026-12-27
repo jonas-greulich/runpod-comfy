@@ -114,7 +114,7 @@ Template-Vorschlag: `comfy-minimax`, `PROFILE=minimax`. Eigenes Image-Tag aus `D
 | Clay-Fahrt | `clay` | 47,75 GB | diffusion_models: ref2va int8 · text_encoders: qwen3vl nvfp4 · vae: video, audio · loras: realism, turbo v4 · model_patches: fun_controlnet_union 2.0 | 47,75 |
 | mit Bild-Modellen | `bilder` | 97,35 GB | diffusion_models: H3-Image int8 · text_encoders: qwen3vl int8 · vae: image · loras: 360-Orbit, 360-ERP | 49,60 |
 | mit Upscaling | `upscaling` | 114,80 GB | diffusion_models/Kandinsky-6.0-VSR-…: transformer, vae, latent_upscaler mit config.json | 17,45 |
-| VFX-Schiene (Stufe clay + bilder, ohne Kandinsky) | `vfx` | 100,01 GB | upscale_models: RealESRGAN_x2 · loras: H3-Person-Remover-V1 · latent_upscale_models: H3 3d_conv_v1 bf16 · checkpoints: sam3.1_multiplex_fp16 | 2,66 |
+| VFX-Schiene (eigene Auswahl) | `vfx` | 51,30 GB | ref2va int8 · qwen3vl nvfp4 · vae video, audio · turbo v4 · model_patches: fun_controlnet_union (1.0) · checkpoints: sdpose_wholebody, sam3.1 · geometry_estimation: depth_anything_3_mono_large · upscale_models: RealESRGAN_x2 · loras: H3-Person-Remover-V1 · latent_upscale_models: H3 3d_conv_v1 bf16 | 8,21 über `clay` |
 
 | Workflow in `workflows/minimax/` | ab Stufe | ComfyUI | Ausgabe |
 |---|---|---|---|
@@ -134,20 +134,37 @@ Geändert gegenüber dem Original: Amateur Hour, SILVER, DMAD (Video) und der um
 
 #### VFX-Schiene (H3-VFX, Mickmumpitz)
 
-**Stand: vorbereitet, Workflows fehlen noch (freie und Advanced-Dateien), ungetestet.** Eingang: `workflows/minimax/_eingang-patreon/`.
+**Stand: vorbereitet, ungetestet.** Alle sechs Workflows liegen vor und wurden als Dateien geprüft, nie in ComfyUI geöffnet.
 
-Zweck: vorhandenes Material per Prompt verändern (VFX). Modi laut Autor: 3D-Layout aus Blender mit Depth-Video, First/Last Keyframe und Referenzen; neue Figur über Pose-Video; Kanten aus der Plate; Startbild.
+Zweck: gefilmtes Material (PLATE) per Prompt verändern, Bild für Bild auf der Plate. Laut Autor gebaut auf ComfyUI 0.44, Image: 0.45.2.
 
-| Workflow | Aufgabe | Herkunft |
-|---|---|---|
-| H3-VFX, H3-VFX PREPROCESS, H3-IMAGE | Schnitt ändern, Hilfsvideos (Kanten, Pose, Depth, Tracking), Referenzbilder | freier Beitrag |
-| H3-VFX-ADVANCED 1-3 | mit Upscale bis kurze Seite 1536 (2688×1536), Upscale-Pfad laut Autor nicht testgelaufen | Patreon |
-| H3-VFX-PERSON-REMOVER 1-3 | Person entfernen, max. 81 Frames | Patreon |
-| H3-VFX-COMP 1-1 | Plate Align, Grade Match, Regrain, Plate Comp | Patreon |
+| Workflow (nur `workflows/minimax/_privat/`) | Aufgabe |
+|---|---|
+| 30 VFX - Grundfassung (H3-VFX) | Plate plus Prompt, optional Referenzen, Keyframes, Steuer-Video, Maske |
+| 31 VFX - Vorbereitung Masken, Kanten, Pose (PREPROCESS) | Hilfsvideos aus der Plate: Kanten, Pose, Depth, Maske, Person auf Farbfläche, Startbild |
+| 32 VFX - Einzelbild und Sheets (H3-IMAGE) | Referenzbilder, Character Sheets, Startbilder |
+| 33 VFX - Advanced mit Upscale | wie 30, dazu Upscale auf kurze Seite 1536, optional RTX 4K |
+| 34 VFX - Person entfernen | Person aus der Plate entfernen, laut Autor höchstens 81 Frames |
+| 35 VFX - Comp zurück auf die Plate | Plate Align, Grade Match, Regrain, Plate Comp, ohne Modelle |
 
-Angaben des Autors zu ADVANCED: 1344×768 mit Faktor 2 bei 32 GB VRAM, 896×512 mit Faktor 3 bei 16 GB.
+Modi laut Autor:
 
-Die Dateien stehen in `.gitignore` (Repo öffentlich) und sind deshalb **nicht im Image**: nach dem Pod-Start von Hand laden. Die Modelle aus dem freien Beitrag sind noch nicht gegen die Liste geprüft. controlnet_aux lädt seine Pose- und Depth-Modelle beim ersten Lauf selbst auf die Container-Disk (Annahme).
+| Modus | Eingaben |
+|---|---|
+| 3D-Layout aus Blender | Depth-Video als CONTROLNET VIDEO, FIRST und LAST KEYFRAME, Referenzen. Strength / End 80 / 60 |
+| neue Figur über Pose-Video | Pose-Video (aus 31) als CONTROLNET VIDEO plus Figur als REF IMAGE 1, 100 / 100 |
+| Kanten aus der Plate | CONTROL = Edges oder Kanten-Video, etwa 30 / 25 |
+| Startbild | FIRST KEYFRAME, CONTROL Off |
+
+Hinweise des Autors: 17n + 5 Frames, höchstens 362. Mit Steuerung mindestens 56 Frames rendern. Den Upscale-Pfad von ADVANCED hat er in dieser Form nicht testgelaufen. ADVANCED: 1344×768 mit Faktor 2 bei 32 GB VRAM. Bricht ein Upscale am Ende mit Speichermangel ab: ComfyUI mit `--disable-comfy-compiler` starten.
+
+Zum Person Remover: die 81 Frames sind die bisherige Angabe zum Beitrag; der Hinweistext im Workflow 1-3 nennt bei 1344×768 auf 16 GB etwa 149 Frames. Die Anleitung des Autors nennt neuere Dateistände (PERSON-REMOVER 1-4, COMP 1-2) als die vorliegenden (1-3, 1-1).
+
+TRACK DOTS? in PREPROCESS braucht das CoTracker-Pack. Nicht eingebaut: Modellgewichte CC-BY-NC-4.0, also nicht für Kundenjobs. Der Node erscheint als fehlend, die Gruppe bleibt aus. COMBINED CONTROL? hat „Tracking dots“ als Vorgabe für die Umgebung: dort etwas anderes wählen.
+
+Modell-Stufe `vfx` (51,30 GB). Der Latent-Upscaler (nur Person Remover und Performance Capture Advanced) braucht keine `config.json`: der Node liest nur die `.safetensors`. Er sucht sie aber nur im ersten Ordner, deshalb setzt `Dockerfile.minimax` die Global Volume dort nach vorn (`scripts/minimax-latent-paths.yaml`, nur Mount `/workspace-global`). controlnet_aux und die übrigen Packs siehe oben.
+
+Die Workflows sind **nicht im Image** (öffentliches Repo): `mac/minimax-privat-hochladen` lädt sie nach dem Pod-Start hoch.
 
 #### Performance Capture 2.2 (Mickmumpitz)
 
@@ -176,7 +193,7 @@ Reihenfolge: **erst `20 … Simple`, dann `21 … Advanced`.**
 
 Die Variante „pig-full-body“ (Vierbeiner) liegt nicht vor.
 
-Modell-Stufe `perfcap` (51,55 GB): ref2va int8, qwen3vl 32B nvfp4, Video- und Audio-VAE, ControlNet Union 2.0 (nur für POSE CONTROL, 4,53 GB laut Hugging Face, der Autor nennt 2,2 GB), SAM 3.1, Turbo-LoRA ref2v 8 Schritte, Character-Swap-LoRA (`loras/H3_community`), Latent-Upscaler als `minimax_h3_latent_upscaler_3d_bf16`. Optional `PERFCAP_INT8=1` (int8-Encoder, 27,14 GB extra). Gegenüber Stufe `vfx` kommen 2,80 GB dazu, gegenüber `clay` 4,55 GB. DWPose (`yolox_l`, `dw-ll_ucoco_384`) lädt controlnet_aux beim ersten Lauf selbst auf die Container-Disk, also auf jedem neuen Pod.
+Modell-Stufe `perfcap` (51,55 GB): ref2va int8, qwen3vl 32B nvfp4, Video- und Audio-VAE, ControlNet Union 2.0 (nur für POSE CONTROL, 4,53 GB laut Hugging Face, der Autor nennt 2,2 GB), SAM 3.1, Turbo-LoRA ref2v 8 Schritte, Character-Swap-LoRA (`loras/H3_community`), Latent-Upscaler als `minimax_h3_latent_upscaler_3d_bf16`. Optional `PERFCAP_INT8=1` (int8-Encoder, 27,14 GB extra). Gegenüber Stufe `vfx` kommen 7,33 GB dazu, gegenüber `clay` 4,55 GB. DWPose (`yolox_l`, `dw-ll_ucoco_384`) lädt controlnet_aux beim ersten Lauf selbst auf die Container-Disk, also auf jedem neuen Pod.
 
 Laden auf den Pod: `bash ~/PROJEKTE/runpod/runpod-comfy/mac/minimax-privat-hochladen <POD-ID oder Proxy-URL>`. Die Workflows stehen nicht im Image (bezahlte Inhalte, öffentliches Repo).
 
