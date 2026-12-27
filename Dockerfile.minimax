@@ -1,0 +1,28 @@
+# Profil "minimax": setzt auf dem Basis-Image auf und hebt nur hier ComfyUI an.
+# bild und ltx nutzen weiter das Basis-Image (Dockerfile) mit v0.39.1.
+ARG BASE_IMAGE=ghcr.io/jonas-greulich/runpod-comfy:latest
+FROM ${BASE_IMAGE}
+
+# Bild-Modelle, 360 und Kandinsky brauchen 0.45 oder neuer (getestet im Studio: 0.45.2)
+ARG COMFYUI_VERSION=v0.45.2
+RUN git -C $COMFY_DIR fetch --depth 1 origin tag $COMFYUI_VERSION \
+    && git -C $COMFY_DIR checkout -f tags/$COMFYUI_VERSION \
+    && pip install -r $COMFY_DIR/requirements.txt
+
+# Zusatz-Nodes. ultralytics (AGPL) wird ausgefiltert, kein Workflow braucht es.
+# skip_download_model: die Detektor-Nodes laden dann nie selbst YOLO-Modelle.
+COPY custom_nodes.minimax.txt /tmp/custom_nodes.minimax.txt
+SHELL ["/bin/bash", "-o", "pipefail", "-c"]
+RUN cd $COMFY_DIR/custom_nodes \
+    && grep -vE '^\s*(#|$)' /tmp/custom_nodes.minimax.txt | while read -r url commit; do \
+         name=$(basename "$url" .git); \
+         git clone "$url" "$name" && git -C "$name" checkout "$commit" || exit 1; \
+         if [ -f "$name/requirements.txt" ]; then \
+           { grep -viE '^\s*ultralytics' "$name/requirements.txt" || true; } > "/tmp/req-$name.txt"; \
+           pip install -r "/tmp/req-$name.txt" || exit 1; \
+         fi; \
+       done \
+    && touch $COMFY_DIR/custom_nodes/skip_download_model \
+             $COMFY_DIR/custom_nodes/ComfyUI-Mickmumpitz-Nodes/skip_download_model
+
+ENV PROFILE=minimax

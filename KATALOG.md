@@ -19,7 +19,7 @@ Stand: 23.12.2026. Diese Datei ist die Übersicht über alles, was auf RunPod l�
 
 `ghcr.io/jonas-greulich/runpod-comfy`, gebaut per GitHub Action bei jedem Push auf `main`. Ubuntu 24.04, Python 3.12, PyTorch cu128, ComfyUI v0.39.1. Keine Modelle im Image: `scripts/start.sh` nimmt sie von der Global Volume, was dort fehlt, lädt es je nach `PROFILE` aus dem Netz.
 
-Tags je Build: `latest`, voller Commit-SHA und (ab dem nächsten Build) `JJJJ-MM-TT-<sha7>`. Die Templates stehen noch auf `latest`, ein Push ändert also sofort, was neue Pods bekommen. Vorschlag zum Pinnen: Template-Image auf einen festen Tag stellen, nach jedem erfolgreichen Test von Hand weiterdrehen. Letzter Stand vor dem 23.12.: `:dca761b72407fd241a90a9a1d9f46288b12e5f53` (Annahme: dieser Build liegt in der Registry). Ein Neubau kann neuere Pakete ziehen (PyTorch und Abhängigkeiten sind nicht gepinnt).
+Tags je Build: `latest`, voller Commit-SHA und (ab dem nächsten Build) `JJJJ-MM-TT-<sha7>`. Die Templates comfy-bild und comfy-ltx stehen seit 27.12.2026 fest auf `ghcr.io/jonas-greulich/runpod-comfy:dca761b72407fd241a90a9a1d9f46288b12e5f53` (Build vom 08.10.), vorher `:latest`. Ein Push ändert für sie nichts; nach jedem erfolgreichen Test von Hand weiterdrehen. Zurückstellen: Template-Image wieder auf `:latest`. Ein Neubau kann neuere Pakete ziehen (PyTorch und Abhängigkeiten sind nicht gepinnt).
 
 Custom Nodes (für alle Profile, Commit gepinnt in `custom_nodes.txt`): ComfyUI-Manager, was-node-suite-comfyui, Comfyroll, ComfyUI_yanc, RES4LYF, rgthree-comfy, VideoHelperSuite.
 
@@ -29,6 +29,7 @@ Custom Nodes (für alle Profile, Commit gepinnt in `custom_nodes.txt`): ComfyUI-
 |---|---|---|---|---|
 | comfy-bild | `4lvgyvzo5n` | bild | 60 GB | läuft, mehrfach genutzt |
 | comfy-ltx | `lahqon0bno` | ltx | 80 GB | gebaut, noch nicht getestet |
+| comfy-minimax (Vorschlag) | noch nicht angelegt | minimax | 60 GB (Annahme) | Image-Tag `minimax-JJJJ-MM-TT-<sha7>`, erst nach Build |
 | comfyUI - M3 Max | `uqt3ombt7n` | (altes Image runpod-ltx2) | | Altbestand, nicht mehr nutzen |
 
 Ein Template legt weder GPU noch Volume fest, beides gehört in den Aufruf beim Anlegen (`pods/*.json`).
@@ -45,7 +46,7 @@ Regel: Klasse RTX 5090 oder 4090, gewohnt 1 bis 2 $/h. H100, H200, B300 (ab etwa
 | ltx (Vorschlag, ungetestet) | RTX 5090 32 GB | RTX PRO 6000 96 GB, 2,69 $/h | 22B int8 plus Gemma 12B int8, etwa 24 bis 32 GB (Annahme) |
 | flux (Vorschlag, geplant) | RTX 5090 oder 4090 für Flux Dev fp8 | Flux 2 Dev: A40 48 GB, 0,59 $/h (langsamer) | Flux Dev fp8 etwa 16 bis 24 GB, Flux 2 Dev über 32 GB ohne starke Quantisierung (Annahme) |
 | Wan 2.2 Animate (Vorschlag, ohne Profil) | RTX 5090 mit Block-Offload | RTX PRO 6000 | 14B bf16, über 32 GB ohne Offload (Annahme) |
-| minimax | kein Pod, läuft über die MiniMax API | | Lizenz schließt EU aus |
+| minimax (vorbereitet, ungetestet) | RTX 5090 32 GB, 1,39 $/h, EU-RO-1 | offen | int8-Modelle, 32 bis 47 GB laut Repo-Stufe „standard“; RAM mindestens 64 GB empfohlen |
 
 Norwegen (`EUR-NO-1`) war beim Image-Pull langsam.
 
@@ -96,12 +97,45 @@ LTX-2.5 (Lightricks), alle Nodes nativ in ComfyUI v0.39.1.
 | vae | ltx-2.5-video-vae-bf16.safetensors, ltx-2.5-audio-vae-bf16.safetensors |
 | latent_upscale_models | ltx-2.5-latent-spatial-upscaler-x2-bf16-1.0.safetensors |
 
+### minimax (`profiles/minimax.txt`, `profiles/minimax.models.txt`)
+
+**Stand: vorbereitet, Volume noch nicht befüllt, noch kein Lauf.** Image nicht gebaut, Template nicht angelegt. Der Build-Job für das Image (Job `minimax`) steht seit 27.12.2026 in `build.yml`. Reihenfolge: `minimax – erster Start.md`, Hintergrund: `Einbauplan minimax Mickmumpitz Studio.md`.
+
+Zweck: MiniMax H3 (Video mit Ton) mit den Workflows aus mickmumpitz-studio (Commit 6868e4f, MIT).
+
+**Lizenz:** MiniMax H3, H3-Image und die LoRAs/Patches darauf sind in der EU nur mit eigener Erlaubnis von MiniMax nutzbar, auch die Ergebnisse. Formular: https://platform.minimax.io/h3-license. Stand: beantragt am ____, erteilt am ____, Ablage ____. Kundenarbeit und gemietete Pods in der Zusage prüfen.
+
+Template-Vorschlag: `comfy-minimax`, `PROFILE=minimax`. Eigenes Image-Tag aus `Dockerfile.minimax` mit ComfyUI v0.45.2; bild und ltx bleiben auf v0.39.1. Zusatz-Nodes (`custom_nodes.minimax.txt`): KJNodes 3f20054, Mickmumpitz-Nodes 46d5f1d (1.7.3, ohne ultralytics), MMH3-UltimateUpscale 6db8fa5; rgthree kommt aus `custom_nodes.txt`.
+
+`start.sh` lädt für dieses Profil nichts. Modelle einmalig auf die Volume: `bash /opt/scripts/minimax_volume.sh <clay|bilder|upscaling> [--pruefen]` (Laden nur mit `H3_LIZENZ=erteilt`).
+
+| Stufe | Parameter | Summe | Dazu (unter `models/`) | GB |
+|---|---|---|---|---|
+| Clay-Fahrt | `clay` | 47,75 GB | diffusion_models: ref2va int8 · text_encoders: qwen3vl nvfp4 · vae: video, audio · loras: realism, turbo v4 · model_patches: fun_controlnet_union 2.0 | 47,75 |
+| mit Bild-Modellen | `bilder` | 97,35 GB | diffusion_models: H3-Image int8 · text_encoders: qwen3vl int8 · vae: image · loras: 360-Orbit, 360-ERP | 49,60 |
+| mit Upscaling | `upscaling` | 114,80 GB | diffusion_models/Kandinsky-6.0-VSR-…: transformer, vae, latent_upscaler mit config.json | 17,45 |
+
+| Workflow in `workflows/minimax/` | ab Stufe | ComfyUI | Ausgabe |
+|---|---|---|---|
+| 01 Video - Shot mit Ton (H3R-VIDEO) | clay | 0.37 | MP4 mit Ton |
+| 02 Nachbearbeitung - Film- und Phone-Look (H3R-POST) | ohne Modelle | 0.37 | MP4 |
+| 03 Upscale 2x - neu gezeichnet (H3R-UPSCALE) | clay | 0.37 | MP4 2688×1536 |
+| 04 Einzelbild (H3R-IMAGE) | clay | 0.37 | PNG |
+| 05 Figuren-Paket (H3R-CHARACTER-CREATOR) | bilder | 0.45 | Porträts, Sheets |
+| 06 Stimme und Dialogzeilen (H3R-VOICE) | clay | 0.37 | FLAC |
+| 07 360-Grad-Ansichten einer Figur (H3R-TURNAROUND) | bilder (Orbit-LoRA) | 0.37 | Video, Ansichtsblatt |
+| 08 Upscale 2x - Kandinsky (H3R-UPSCALE-K6) | upscaling | 0.45 | MP4 |
+| 09 Ort als 360-Panorama (beta) (H3R-360) | bilder | 0.45.2 | Panorama |
+| 10 Character Sheet (alter Weg) (H3R-CHARACTER-SHEET) | clay | 0.37 | Sheet |
+| 11 Upscale 4K - RTX (Node-Pack fehlt) (H3R-UPSCALE-RTX4K) | läuft so nicht: NVIDIA-Pack nicht installiert | 0.37 | MP4 4K |
+
+Geändert gegenüber dem Original: Amateur Hour, SILVER, DMAD (Video) und der umgangene Realism Slider (Character Sheet) entfernt, Pfade mit `\` auf `/`, Platzhalter statt Beispiel-Dateinamen. Die Beispielbesetzung (`examples/`, nicht gewerblich), Qwen3-TTS und der Agent sind nicht übernommen. MIT-Lizenztext liegt im Workflow-Ordner.
+
 ### geplant
 
 | Profil | Stand |
 |---|---|
 | flux | Flux dev, Lizenz nur nicht-kommerziell, vor Einsatz für Kundenjobs klären. Flux Dev fp8 liegt auf der Volume |
-| minimax | MiniMax H3, Lizenz schließt EU aus, vor Einsatz klären |
 
 ## Workflows
 
@@ -111,6 +145,7 @@ LTX-2.5 (Lightricks), alle Nodes nativ in ComfyUI v0.39.1.
 | ltx | `workflows/ltx/LTX-2.5 Text to Video.json` | offizielle ComfyUI-Vorlage |
 | ltx | `workflows/ltx/LTX-2.5 Image to Video.json` | offizielle ComfyUI-Vorlage |
 | ltx | `workflows/ltx/LTX-2.5 Start-Endbild.json` | offizielle ComfyUI-Vorlage |
+| minimax | `workflows/minimax/` (11 Dateien, siehe oben) | mickmumpitz-studio 6868e4f, angepasst |
 
 ## Ablauf
 
@@ -155,9 +190,9 @@ Folgen für Claude: Im Pod (`exec-pod`) `http://127.0.0.1:8189` statt 8188, ohne
 ## Offen
 
 - Änderungen vom 23.12. prüfen, committen, bauen, testen (`AENDERUNGEN_2026-12-23.md`)
-- Templates auf festen Image-Tag stellen
 - Basic Auth einschalten (Entscheidung Jonas)
 - Inhalt der Volume prüfen, bild-Modelle und LoRAs darauf legen
 - Upscale-Verdrahtung in `comic_panels_11.json` ändern
 - LTX-Pod testen; Profil ltx (LTX-2.5) gegen LTX 2.3 auf der Volume abgleichen
-- Profile flux und minimax
+- Profil flux
+- Profil minimax: Lizenz-Zusage, Build, Template, Volume befüllen, erster Lauf

@@ -13,4 +13,5 @@ global_volume:
   upscale_models: upscale_models
   latent_upscale_models: latent_upscale_models
   controlnet: controlnet
+  model_patches: model_patches
   embeddings: embeddings

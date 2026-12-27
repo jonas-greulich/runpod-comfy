@@ -1,0 +1,9 @@
+# Repo-URL  Commit
+# Zusätzliche Custom Nodes nur für das Image "minimax" (Dockerfile.minimax).
+# Stand: mickmumpitz-studio@6868e4f, agent/setup/third_party_nodes.json
+# rgthree-comfy kommt aus custom_nodes.txt (d7297b42). Falls der SWITCHES-Schalter rot ist: 35c9f1e186603ba312d3b15350e89aa50b860ee6.
+https://github.com/kijai/ComfyUI-KJNodes.git                    3f20054214fec9f9234fd3841ae6f1e4287948f6
+https://github.com/mickmumpitz/ComfyUI-Mickmumpitz-Nodes.git    46d5f1d3fb38c43028bb778afef8ffbac30e8179
+https://github.com/bbaudio-2025/Comfyui-MMH3-UltimateUpscale.git 6db8fa5a4e4ca0718d2ea8d08002ea899fe27721
+# Vorerst weggelassen, nur für H3R-UPSCALE-RTX4K (braucht zusätzlich nvidia-vfx von pypi.nvidia.com):
+# https://github.com/Comfy-Org/Nvidia_RTX_Nodes_ComfyUI.git     892515e3eb9a4920a131a502a047e47adca9eb0d

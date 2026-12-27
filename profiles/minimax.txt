@@ -1,0 +1,8 @@
+# Profil "minimax": MiniMax H3 (Video mit Ton), Workflows aus mickmumpitz-studio (Commit 6868e4f, MIT)
+# GPU (Vorschlag, ungetestet): RTX 5090 (32 GB), Secure, EU-RO-1. Container-Disk 60 GB (Annahme).
+# Eigenes Image-Tag "minimax" (Dockerfile.minimax, ComfyUI v0.45.2). Startangaben: pods/minimax.vorschlag.json
+#
+# Absichtlich OHNE Download-Zeilen: start.sh lädt beim Pod-Start nichts.
+# Grund: H3 ist in der EU lizenzpflichtig, und 48 bis 115 GB sollen nicht bei jedem Start neu geladen werden.
+# Die Modelle stehen in profiles/minimax.models.txt und kommen einmalig auf die Global Volume:
+#   bash /opt/scripts/minimax_volume.sh clay|bilder|upscaling [--pruefen]
